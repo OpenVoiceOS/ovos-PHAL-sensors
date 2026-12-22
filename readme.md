@@ -79,6 +79,7 @@ A sensor whose extra is not installed is simply skipped; the bus output keeps wo
         username: Optional[str] = None
         password: Optional[str] = None
         client_name: Optional[str] = None
+        use_tls: Optional[bool] = False
         tls_key: Optional[str] = None
         tls_certfile: Optional[str] = None
         tls_ca_cert: Optional[str] = None
@@ -88,6 +89,31 @@ A sensor whose extra is not installed is simply skipped; the bus output keeps wo
         state_prefix: str = "hmd"
         """The root of the topic tree ha-mqtt-discovery publishes its state messages"""
 ```
+
+### MQTT over TLS
+
+Set `use_tls` to `true` and use the TLS port of the broker:
+
+```json
+"mqtt_config": {
+  "host": "broker.example.com",
+  "port": 8883,
+  "username": "ovos",
+  "password": "...",
+  "use_tls": true,
+  "tls_ca_cert": "/etc/ssl/certs/my_ca.crt"
+}
+```
+
+- `use_tls`: encrypts the connection. If it is `false` and `tls_key` is not set, the
+  password and the readings go over the network in plain text.
+- `tls_ca_cert`: the CA certificate that signed the broker certificate. Leave it out if
+  a public CA signed it.
+- `tls_key` and `tls_certfile`: the client key and certificate, for a broker that asks
+  for a client certificate. `tls_key` also turns on TLS. The plugin sends the `username`
+  and `password` too, if you set them.
+
+The certificate of the broker is always verified, and `host` must match a name in it.
 
 ## Bus API (always on)
 

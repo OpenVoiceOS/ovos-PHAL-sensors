@@ -23,13 +23,13 @@ dependencies = [
 
 [project.optional-dependencies]
 ha = ["requests"]
-mqtt = ["ha-mqtt-discoverable"]
+mqtt = ["ha-mqtt-discoverable>=0.23.0"]
 bluetooth = ["pybluez2"]
 pulse = ["pulsectl"]
 screen = ["screen-brightness-control"]
 extras = [
     "requests",
-    "ha-mqtt-discoverable",
+    "ha-mqtt-discoverable>=0.23.0",
     "pybluez2",
     "pulsectl",
     "screen-brightness-control"
