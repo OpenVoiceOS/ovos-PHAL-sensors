@@ -7,6 +7,7 @@ name = "ovos-PHAL-sensors"
 dynamic = ["version"]
 description = "Expose OVOS device sensors to IOT frameworks"
 readme = "readme.md"
+requires-python = ">=3.11"
 license = {text = "Apache-2.0"}
 authors = [
     {name = "JarbasAi", email = "jarbasai@mailfence.com"}
