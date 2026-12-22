@@ -1,5 +1,6 @@
 import platform
 from threading import Event, Lock
+from time import monotonic
 
 from ovos_utils.log import LOG
 
@@ -21,7 +22,9 @@ class MQTTUpdater(SensorLogger):
     # connection for a broker that asks for a client certificate and a password
     _client = None
     _client_lock = Lock()
-    _refusal_logged = False
+    _connect_error = None
+    _retry_at = 0
+    _failure_logged = False
 
     @classmethod
     def bind_device(cls, name, mqtt_settings):
@@ -32,7 +35,9 @@ class MQTTUpdater(SensorLogger):
                         "the MQTT connection is not encrypted")
 
         cls.shutdown()
-        cls._refusal_logged = False
+        cls._connect_error = None
+        cls._retry_at = 0
+        cls._failure_logged = False
         cls.mqtt_settings = mqtt_settings
         cls.device_info = DeviceInfo(name=name,
                                      identifiers=[_norm(name)],
@@ -65,35 +70,54 @@ class MQTTUpdater(SensorLogger):
         if mqtt.client or not (mqtt.tls_key and mqtt.username):
             return mqtt
         with cls._client_lock:
-            if cls._client is None or not cls._client.is_connected():
+            connected = cls._client is not None and cls._client.is_connected()
+            if not connected and monotonic() >= cls._retry_at:
                 cls._disconnect()
-                cls._client = cls._connect(mqtt)
+                cls._connect_error = None
+                try:
+                    cls._client = cls._connect(mqtt)
+                except OSError as err:
+                    cls._connect_error = err
+                if cls._client is None or not cls._client.is_connected():
+                    # the readings that wait for the lock share this result
+                    cls._retry_at = monotonic() + 5
+            if cls._connect_error:
+                raise cls._connect_error.with_traceback(None)
             return mqtt.model_copy(update={"client": cls._client})
 
     @classmethod
     def _connect(cls, mqtt):
+        """Return a client that has the answer of the broker.
+
+        A broker that does not accept the client is logged, not raised, so it
+        does not stop the readings of the other loggers."""
         from paho.mqtt.client import CallbackAPIVersion, Client
 
+        answers = []
         answered = Event()
 
-        def on_connect(client, userdata, flags, reason_code, properties):
-            if reason_code.is_failure and not cls._refusal_logged:
-                cls._refusal_logged = True
-                LOG.error(f"MQTT broker refused the connection: {reason_code}")
+        def on_answer(client, userdata, flags, reason_code, properties):
+            answers.append(reason_code)
             answered.set()
 
         client = Client(CallbackAPIVersion.VERSION2, client_id=mqtt.client_name,
                         reconnect_on_failure=False)
-        client.on_connect = on_connect
+        client.on_connect = on_answer
+        # TLS 1.3 reports a rejected client certificate as a disconnection
+        client.on_disconnect = on_answer
         client.tls_set(ca_certs=mqtt.tls_ca_cert, certfile=mqtt.tls_certfile,
                        keyfile=mqtt.tls_key)
         client.username_pw_set(mqtt.username, mqtt.password)
-        client.connect(mqtt.host, mqtt.port)
+        # a short keepalive finds a connection that died without a message
+        client.connect(mqtt.host, mqtt.port, keepalive=10)
         client.loop_start()
-        if not answered.wait(5):
-            client.disconnect()
-            client.loop_stop()
-            raise TimeoutError(f"no answer from MQTT broker {mqtt.host}:{mqtt.port}")
+        answered.wait(5)
+        if answers and not answers[0].is_failure:
+            cls._failure_logged = False
+        elif not cls._failure_logged:
+            cls._failure_logged = True
+            LOG.error("MQTT broker did not accept the connection: "
+                      f"{answers[0] if answers else 'no answer'}")
         return client
 
     @classmethod

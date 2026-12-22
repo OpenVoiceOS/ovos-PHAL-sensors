@@ -110,10 +110,21 @@ Set `use_tls` to `true` and use the TLS port of the broker:
 - `tls_ca_cert`: the CA certificate that signed the broker certificate. Leave it out if
   a public CA signed it.
 - `tls_key` and `tls_certfile`: the client key and certificate, for a broker that asks
-  for a client certificate. `tls_key` also turns on TLS. The plugin sends the `username`
-  and `password` too, if you set them.
+  for a client certificate. Set both, for example `"tls_key": "/etc/ssl/private/device.key"`
+  and `"tls_certfile": "/etc/ssl/certs/device.crt"`. `tls_key` also turns on TLS. The
+  plugin sends the `username` and `password` too, if you set them.
 
-The certificate of the broker is always verified, and `host` must match a name in it.
+The certificate of the broker is always verified. `host` must be a name or an IP address
+that the certificate lists.
+
+If no sensors arrive, read the log of the plugin and the log of the broker:
+
+- `CERTIFICATE_VERIFY_FAILED`: `tls_ca_cert` is wrong, or the certificate does not list `host`.
+- `MQTT broker did not accept the connection`: the client certificate or the password is
+  wrong. The plugin writes this line only if you use a client certificate and a `username`.
+  Without them, only the broker reports a wrong password.
+
+Restart the plugin after you change the config or a certificate.
 
 ## Bus API (always on)
 

@@ -77,6 +77,8 @@ class TLSBroker(threading.Thread):
             try:
                 with self.context.wrap_socket(raw, server_side=True) as self.client:
                     self.connections[-1] += self.client.recv(4096)
+                    if self.answer is None:
+                        continue
                     self.client.sendall(self.answer)
                     while data := self.client.recv(4096):
                         self.connections[-1] += data
@@ -180,14 +182,40 @@ def test_client_cert_connection_opens_again_after_a_loss(certs, start_broker):
     broker.wait_for(b"/state42", connection=1)
 
 
-def test_refused_password_is_logged_once(certs, start_broker, monkeypatch):
+@pytest.mark.parametrize("answer, reason", [
+    (CONNACK_NOT_AUTHORIZED, "Not authorized"),
+    (None, "Unspecified error"),  # closes the connection, as for a bad certificate
+])
+def test_refusal_is_logged_once_and_not_raised(certs, start_broker, monkeypatch, answer, reason):
     errors = []
     monkeypatch.setattr(ha_mqtt.LOG, "error", errors.append)
-    broker = start_broker(require_client_cert=True, answer=CONNACK_NOT_AUTHORIZED)
+    broker = start_broker(require_client_cert=True, answer=answer)
     _bind(certs, broker.port, client_cert=True)
-    Reading("probe", "dev").sensor_update()
-    Reading("probe", "dev").sensor_update()
-    assert errors == ["MQTT broker refused the connection: Not authorized"]
+    for _ in range(2):
+        MQTTUpdater._retry_at = 0
+        Reading("probe", "dev").sensor_update()
+    assert len(broker.connections) == 2
+    assert errors == [f"MQTT broker did not accept the connection: {reason}"]
+
+
+def test_failed_attempt_is_shared_by_the_next_readings(certs, monkeypatch):
+    attempts = []
+
+    def connect(mqtt):
+        attempts.append(mqtt)
+        raise ConnectionRefusedError
+
+    monkeypatch.setattr(MQTTUpdater, "_connect", connect)
+    _bind(certs, 1, client_cert=True)
+    for _ in range(3):
+        with pytest.raises(ConnectionRefusedError):
+            Reading("probe", "dev").sensor_update()
+    assert len(attempts) == 1
+
+    MQTTUpdater._retry_at = 0
+    with pytest.raises(ConnectionRefusedError):
+        Reading("probe", "dev").sensor_update()
+    assert len(attempts) == 2
 
 
 def test_unreadable_key_does_not_stop_the_startup(certs):
