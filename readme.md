@@ -105,10 +105,10 @@ Set `use_tls` to `true` and use the TLS port of the broker:
 }
 ```
 
-- `use_tls`: encrypts the connection. If it is `false` and `tls_key` is not set, the
-  password and the readings go over the network in plain text.
-- `tls_ca_cert`: the CA certificate that signed the broker certificate. Leave it out if
-  a public CA signed it.
+- `use_tls`: encrypts the connection. Without `use_tls` or `tls_key`, the password and the
+  readings go over the network in plain text.
+- `tls_ca_cert`: the certificate of the CA (certificate authority) that signed the broker
+  certificate. Leave it out if a public CA signed it.
 - `tls_key` and `tls_certfile`: the client key and certificate, for a broker that asks
   for a client certificate. Set both, for example `"tls_key": "/etc/ssl/private/device.key"`
   and `"tls_certfile": "/etc/ssl/certs/device.crt"`. `tls_key` also turns on TLS. The
@@ -120,9 +120,15 @@ that the certificate lists.
 If no sensors arrive, read the log of the plugin and the log of the broker:
 
 - `CERTIFICATE_VERIFY_FAILED`: `tls_ca_cert` is wrong, or the certificate does not list `host`.
-- `MQTT broker did not accept the connection`: the client certificate or the password is
-  wrong. The plugin writes this line only if you use a client certificate and a `username`.
-  Without them, only the broker reports a wrong password.
+- `FileNotFoundError`: the path of a certificate or a key is wrong.
+- `UNEXPECTED_EOF_WHILE_READING`: `port` is not the TLS port of the broker.
+- `MQTT broker did not accept the connection: Not authorized`: the username or the password
+  is wrong.
+- `MQTT broker did not accept the connection: Unspecified error`: the broker rejected the
+  client certificate.
+
+The plugin writes the last two lines only if you set both `tls_key` and `username`. In
+other setups, only the broker log shows a wrong password or a missing client certificate.
 
 Restart the plugin after you change the config or a certificate.
 

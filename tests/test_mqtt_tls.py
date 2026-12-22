@@ -203,17 +203,17 @@ def test_failed_attempt_is_shared_by_the_next_readings(certs, monkeypatch):
 
     def connect(mqtt):
         attempts.append(mqtt)
-        raise ConnectionRefusedError
+        raise ConnectionRefusedError("from the plugin")
 
     monkeypatch.setattr(MQTTUpdater, "_connect", connect)
     _bind(certs, 1, client_cert=True)
     for _ in range(3):
-        with pytest.raises(ConnectionRefusedError):
+        with pytest.raises(ConnectionRefusedError, match="from the plugin"):
             Reading("probe", "dev").sensor_update()
     assert len(attempts) == 1
 
     MQTTUpdater._retry_at = 0
-    with pytest.raises(ConnectionRefusedError):
+    with pytest.raises(ConnectionRefusedError, match="from the plugin"):
         Reading("probe", "dev").sensor_update()
     assert len(attempts) == 2
 
