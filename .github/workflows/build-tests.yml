@@ -12,3 +12,4 @@ jobs:
     with:
       python_versions: '["3.11", "3.12", "3.13", "3.14"]'
       test_path: tests
+      install_extras: mqtt
