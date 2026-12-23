@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2a1](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/tree/0.1.2a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/compare/0.1.1a1...0.1.2a1)
+
+**Merged pull requests:**
+
+- fix: send the MQTT password together with a client certificate [\#21](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/pull/21) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.1.1a1](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/tree/0.1.1a1) (2026-09-16)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/compare/0.1.0a1...0.1.1a1)
