@@ -90,6 +90,9 @@ A sensor whose extra is not installed is simply skipped; the bus output keeps wo
         """The root of the topic tree ha-mqtt-discovery publishes its state messages"""
 ```
 
+The broker keeps the readings that are sent once or every 15 minutes. When the device is offline,
+renamed or removed, Home Assistant can show the last of these readings as current.
+
 ### MQTT over TLS
 
 Set `use_tls` to `true` and use the TLS port of the broker:
