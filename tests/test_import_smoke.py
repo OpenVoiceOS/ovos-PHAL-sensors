@@ -14,25 +14,23 @@ STATE_DIR = Path.home() / ".local" / "state" / "sensors"
 
 
 def test_import_does_not_require_optional_deps():
-    """ha_mqtt_discoverable is not installed in this venv; importing the
-    top-level package must still succeed (it is only imported lazily,
-    inside BaseDevice.bind, when mqtt is actually enabled)."""
-    import pytest
-    try:
-        import ha_mqtt_discoverable  # noqa: F401
-    except ModuleNotFoundError:
-        pass  # expected - proves the dep is genuinely absent
-    else:
-        pytest.fail(
-            "ha_mqtt_discoverable is installed in this venv; the "
-            "no-optional-deps import guarantee cannot be exercised here. "
-            "Run this test in a clean venv without the 'mqtt' extra."
-        )
-
-    import ovos_PHAL_sensors  # noqa: F401
-    import ovos_PHAL_sensors.device  # noqa: F401
-    import ovos_PHAL_sensors.loggers  # noqa: F401
-    import ovos_PHAL_sensors.sensors.battery  # noqa: F401
+    """The optional packages are blocked in a fresh interpreter, so the result
+    does not depend on what is installed in the test environment."""
+    code = (
+        "import sys\n"
+        "for name in ('ha_mqtt_discoverable', 'paho', 'bluetooth', 'pulsectl',\n"
+        "             'screen_brightness_control'):\n"
+        "    sys.modules[name] = None\n"  # makes 'import name' raise ImportError
+        "import ovos_PHAL_sensors\n"
+        "import ovos_PHAL_sensors.device\n"
+        "import ovos_PHAL_sensors.loggers\n"
+        "import ovos_PHAL_sensors.sensors.battery\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_import_does_not_create_state_dir(tmp_path, monkeypatch):

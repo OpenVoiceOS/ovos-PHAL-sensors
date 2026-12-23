@@ -79,6 +79,7 @@ A sensor whose extra is not installed is simply skipped; the bus output keeps wo
         username: Optional[str] = None
         password: Optional[str] = None
         client_name: Optional[str] = None
+        use_tls: Optional[bool] = False
         tls_key: Optional[str] = None
         tls_certfile: Optional[str] = None
         tls_ca_cert: Optional[str] = None
@@ -88,6 +89,48 @@ A sensor whose extra is not installed is simply skipped; the bus output keeps wo
         state_prefix: str = "hmd"
         """The root of the topic tree ha-mqtt-discovery publishes its state messages"""
 ```
+
+### MQTT over TLS
+
+Set `use_tls` to `true` and use the TLS port of the broker:
+
+```json
+"mqtt_config": {
+  "host": "broker.example.com",
+  "port": 8883,
+  "username": "ovos",
+  "password": "...",
+  "use_tls": true,
+  "tls_ca_cert": "/etc/ssl/certs/my_ca.crt"
+}
+```
+
+- `use_tls`: encrypts the connection. Without `use_tls` or `tls_key`, the password and the
+  readings go over the network in plain text.
+- `tls_ca_cert`: the certificate of the CA (certificate authority) that signed the broker
+  certificate. Leave it out if a public CA signed it.
+- `tls_key` and `tls_certfile`: the client key and certificate, for a broker that asks
+  for a client certificate. Set both, for example `"tls_key": "/etc/ssl/private/device.key"`
+  and `"tls_certfile": "/etc/ssl/certs/device.crt"`. `tls_key` also turns on TLS. The
+  plugin sends the `username` and `password` too, if you set them.
+
+The certificate of the broker is always verified. `host` must be a name or an IP address
+that the certificate lists.
+
+If no sensors arrive, read the log of the plugin and the log of the broker:
+
+- `CERTIFICATE_VERIFY_FAILED`: `tls_ca_cert` is wrong, or the certificate does not list `host`.
+- `FileNotFoundError`: the path of a certificate or a key is wrong.
+- `UNEXPECTED_EOF_WHILE_READING`: `port` is not the TLS port of the broker.
+- `MQTT broker did not accept the connection: Not authorized`: the username or the password
+  is wrong.
+- `MQTT broker did not accept the connection: Unspecified error`: the broker rejected the
+  client certificate.
+
+The plugin writes the last two lines only if you set both `tls_key` and `username`. In
+other setups, only the broker log shows a wrong password or a missing client certificate.
+
+Restart the plugin after you change the config or a certificate.
 
 ## Bus API (always on)
 

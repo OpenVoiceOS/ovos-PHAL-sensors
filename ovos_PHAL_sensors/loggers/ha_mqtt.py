@@ -1,4 +1,6 @@
 import platform
+from threading import Event, Lock
+from time import monotonic
 
 from ovos_utils.log import LOG
 
@@ -17,10 +19,25 @@ class MQTTUpdater(SensorLogger):
     mqtt_settings = None
     device_info = None
 
+    # connection for a broker that asks for a client certificate and a password
+    _client = None
+    _client_lock = Lock()
+    _connect_error = None
+    _retry_at = 0
+    _failure_logged = False
+
     @classmethod
     def bind_device(cls, name, mqtt_settings):
         from ha_mqtt_discoverable import DeviceInfo
 
+        if mqtt_settings.tls_ca_cert and not (mqtt_settings.use_tls or mqtt_settings.tls_key):
+            LOG.warning("mqtt_config sets tls_ca_cert but not use_tls: "
+                        "the MQTT connection is not encrypted")
+
+        cls.shutdown()
+        cls._connect_error = None
+        cls._retry_at = 0
+        cls._failure_logged = False
         cls.mqtt_settings = mqtt_settings
         cls.device_info = DeviceInfo(name=name,
                                      identifiers=[_norm(name)],
@@ -30,12 +47,86 @@ class MQTTUpdater(SensorLogger):
                                      manufacturer="OpenVoiceOS")
 
     @classmethod
+    def shutdown(cls):
+        with cls._client_lock:
+            cls._disconnect()
+
+    @classmethod
+    def _disconnect(cls):
+        if cls._client is not None:
+            cls._client.disconnect()
+            cls._client.loop_stop()
+            cls._client = None
+
+    @classmethod
+    def _get_mqtt_settings(cls):
+        """Return the MQTT settings for one reading.
+
+        ha_mqtt_discoverable drops the username and password when a client
+        certificate is set. For that case only, the settings carry a client
+        that sends both. It is opened by the first reading, and again by the
+        first reading after the connection is lost."""
+        mqtt = cls.mqtt_settings
+        if mqtt.client or not (mqtt.tls_key and mqtt.username):
+            return mqtt
+        with cls._client_lock:
+            connected = cls._client is not None and cls._client.is_connected()
+            if not connected and monotonic() >= cls._retry_at:
+                cls._disconnect()
+                cls._connect_error = None
+                try:
+                    cls._client = cls._connect(mqtt)
+                except OSError as err:
+                    cls._connect_error = err
+                if cls._client is None or not cls._client.is_connected():
+                    # the readings that wait for the lock share this result
+                    cls._retry_at = monotonic() + 5
+            if cls._connect_error:
+                raise cls._connect_error.with_traceback(None)
+            return mqtt.model_copy(update={"client": cls._client})
+
+    @classmethod
+    def _connect(cls, mqtt):
+        """Return a client that has the answer of the broker.
+
+        A broker that does not accept the client is logged, not raised, so it
+        does not stop the readings of the other loggers."""
+        from paho.mqtt.client import CallbackAPIVersion, Client
+
+        answers = []
+        answered = Event()
+
+        def on_answer(client, userdata, flags, reason_code, properties):
+            answers.append(reason_code)
+            answered.set()
+
+        client = Client(CallbackAPIVersion.VERSION2, client_id=mqtt.client_name,
+                        reconnect_on_failure=False)
+        client.on_connect = on_answer
+        # TLS 1.3 reports a rejected client certificate as a disconnection
+        client.on_disconnect = on_answer
+        client.tls_set(ca_certs=mqtt.tls_ca_cert, certfile=mqtt.tls_certfile,
+                       keyfile=mqtt.tls_key)
+        client.username_pw_set(mqtt.username, mqtt.password)
+        # a short keepalive finds a connection that died without a message
+        client.connect(mqtt.host, mqtt.port, keepalive=10)
+        client.loop_start()
+        answered.wait(5)
+        if answers and not answers[0].is_failure:
+            cls._failure_logged = False
+        elif not cls._failure_logged:
+            cls._failure_logged = True
+            LOG.error("MQTT broker did not accept the connection: "
+                      f"{answers[0] if answers else 'no answer'}")
+        return client
+
+    @classmethod
     def binary_sensor_update(cls, sensor):
         from ha_mqtt_discoverable import Settings
         from ha_mqtt_discoverable.sensors import BinarySensor, BinarySensorInfo
 
         sensor_info = BinarySensorInfo(**cls._get_kwargs(sensor))
-        settings = Settings(mqtt=cls.mqtt_settings, entity=sensor_info)
+        settings = Settings(mqtt=cls._get_mqtt_settings(), entity=sensor_info)
         s = BinarySensor(settings)
         # Publish an MQTT message HA picks up via discovery.
         if sensor.value:
@@ -49,7 +140,7 @@ class MQTTUpdater(SensorLogger):
         from ha_mqtt_discoverable.sensors import Sensor, SensorInfo
 
         sensor_info = SensorInfo(**cls._get_kwargs(sensor))
-        settings = Settings(mqtt=cls.mqtt_settings, entity=sensor_info)
+        settings = Settings(mqtt=cls._get_mqtt_settings(), entity=sensor_info)
         s = Sensor(settings)
         s.set_state(sensor.value)
 

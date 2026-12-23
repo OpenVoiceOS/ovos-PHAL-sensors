@@ -7,6 +7,7 @@ name = "ovos-PHAL-sensors"
 dynamic = ["version"]
 description = "Expose OVOS device sensors to IOT frameworks"
 readme = "readme.md"
+requires-python = ">=3.11"
 license = {text = "Apache-2.0"}
 authors = [
     {name = "JarbasAi", email = "jarbasai@mailfence.com"}
@@ -22,13 +23,13 @@ dependencies = [
 
 [project.optional-dependencies]
 ha = ["requests"]
-mqtt = ["ha-mqtt-discoverable"]
+mqtt = ["ha-mqtt-discoverable>=0.23.0"]
 bluetooth = ["pybluez2"]
 pulse = ["pulsectl"]
 screen = ["screen-brightness-control"]
 extras = [
     "requests",
-    "ha-mqtt-discoverable",
+    "ha-mqtt-discoverable>=0.23.0",
     "pybluez2",
     "pulsectl",
     "screen-brightness-control"
