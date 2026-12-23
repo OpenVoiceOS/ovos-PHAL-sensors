@@ -90,6 +90,9 @@ A sensor whose extra is not installed is simply skipped; the bus output keeps wo
         """The root of the topic tree ha-mqtt-discovery publishes its state messages"""
 ```
 
+The broker keeps the readings that are sent once or every 15 minutes. When the device is offline,
+renamed or removed, Home Assistant can show the last of these readings as current.
+
 ### MQTT over TLS
 
 Set `use_tls` to `true` and use the TLS port of the broker:
@@ -182,6 +185,8 @@ ovos-sensors        # no OVOS needed — publishes sensors to MQTT/HA
 
 Set `standalone: true` (or `disable_bus: true`) in the config to skip the bus
 entirely and start immediately in HA/MQTT-only mode.
+
+To run the tests against Home Assistant, start the [ha-testbed](https://github.com/OpenVoiceOS/ha-testbed) container and run `TESTBED_HA=http://127.0.0.1:8123 pytest tests/home_assistant`.
 
 ## Sensors
 

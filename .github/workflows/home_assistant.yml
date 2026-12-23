@@ -1,0 +1,15 @@
+name: Home Assistant
+
+on:
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+
+jobs:
+  home_assistant:
+    permissions:
+      contents: read
+    uses: OpenVoiceOS/gh-automations/.github/workflows/home-assistant-e2e.yml@dev
+    with:
+      test_path: tests/home_assistant
+      install_extras: ".[mqtt]"

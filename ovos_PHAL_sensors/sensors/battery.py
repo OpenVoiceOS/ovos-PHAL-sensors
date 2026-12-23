@@ -182,8 +182,7 @@ class BatteryStatusSensor(Sensor):
 
     @property
     def attrs(self):
-        return {"friendly_name": self.__class__.__name__,
-                "device_class": "battery"}
+        return {"friendly_name": self.__class__.__name__}
 
 
 @dataclasses.dataclass
