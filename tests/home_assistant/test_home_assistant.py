@@ -152,16 +152,12 @@ def test_the_fixed_readings_show_after_a_restart(sensors):
         eventually(lambda: sensors.state(sensor), state)
 
 
-@pytest.mark.xfail(strict=True, reason="the first state is not retained and is lost before Home Assistant subscribes")
 def test_the_fixed_readings_show_on_the_first_start(sensors):
     sensors.start()
     for sensor, state in fixed_readings().items():
-        eventually(lambda: sensors.state(sensor), state, 5)
+        eventually(lambda: sensors.state(sensor), state)
 
 
-@pytest.mark.xfail(strict=True, reason="the status has device class battery, so Home Assistant refuses its text")
 def test_the_battery_status(sensors):
     sensors.start()
-    sensors.stop()
-    sensors.start()
-    eventually(lambda: sensors.state("batterystatussensor"), "Discharging", 5)
+    eventually(lambda: sensors.state("batterystatussensor"), "Discharging")
