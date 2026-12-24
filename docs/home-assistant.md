@@ -115,8 +115,7 @@ The REST output logs a failed request only at the debug level, and does not chec
 
 - With `client_name` set, readings can be lost ([issue 20](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/20)). Leave `client_name` out.
 - If the MQTT broker is not reachable, the reading fails on the MQTT output and on the messagebus output. After three failures in sequence, the plugin stops reading that sensor until the next start.
-- The plugin does not set the retain flag on MQTT state messages. After the first start, Home Assistant can miss a reading and show `unknown` until the next one. A sensor with the read rate `once` has no next reading.
-- The battery `status` has the device class `battery` and a text value. Home Assistant expects a number for this device class.
+- The broker keeps the readings with the read rates `once` and `15 min`. When the device is offline, renamed or removed, Home Assistant can show the last of these readings as current.
 
 ---
 [← Prev](bus-messages.md) · [Home](index.md) · [Next →](standalone.md)

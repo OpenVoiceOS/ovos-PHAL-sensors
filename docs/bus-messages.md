@@ -14,8 +14,8 @@ The plugin emits one message for each reading:
 
 | Message type | Readings |
 |---|---|
-| `ovos.phal.sensor` | numbers and text |
-| `ovos.phal.binary_sensor` | true or false |
+| `ovos.phal.sensor` | numbers and text, and the true or false value of `BluetoothSpeakerConnected` |
+| `ovos.phal.binary_sensor` | the other true or false readings |
 
 Both types have the same data fields:
 

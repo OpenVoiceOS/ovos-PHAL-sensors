@@ -38,7 +38,7 @@ Group `cpu`.
 
 ## Memory and disk (`memory_sensors`)
 
-Group `memory`. The unit MB is 1024 × 1024 bytes. The disk sensors report the file system at `/`.
+Group `memory`. The unit MB is 1024 × 1024 bytes. `disk_usage`, `disk_percent` and `disk_total` report the file system at `/`. `disk_read_bytes` and `disk_write_bytes` count all the disks.
 
 | Id | Class | Value | Read |
 |---|---|---|---|

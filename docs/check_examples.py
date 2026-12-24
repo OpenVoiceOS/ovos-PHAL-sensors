@@ -109,6 +109,21 @@ for name in ("readme.md", "docs/configuration.md"):
                 documented.add(key)
 check("set of config keys", sorted(defaults), sorted(documented))
 
+# mqtt_config keys and defaults, from the field list in the comments of device.py.
+# The list has no use_tls and no default for host: those are not compared.
+fields = dict(re.findall(r"^\s*# (\w+): (?:str|Optional\[\w+\])(?: = (\S+))?$",
+                         (PKG / "device.py").read_text(encoding="utf-8"), re.M))
+table = {bare(c[0]): c[1] for h, c in rows(page("docs/home-assistant.md"))
+         if h[:2] == ["Key", "Default"]}
+check("mqtt_config keys", sorted(fields), sorted(set(table) - {"use_tls"}))
+for key, default in fields.items():
+    if not default:
+        print(f"not compared: default of mqtt_config key {key}")
+        continue
+    value = ast.literal_eval(default)
+    check(f"mqtt_config default of {key}", "not set" if value is None else f"`{value}`", table.get(key))
+print("not compared: mqtt_config key use_tls")
+
 # config blocks
 for name in ["readme.md"] + [f"docs/{p.name}" for p in sorted((ROOT / "docs").glob("*.md"))]:
     for n, block in enumerate(re.findall(r"```json\n(.*?)```", page(name), re.S)):

@@ -34,6 +34,8 @@ Keep the temporary `HOME`. The test suite deletes `~/.local/state/sensors` ([iss
 
 The ruff version is the one that the shared workflow in `OpenVoiceOS/gh-automations` pins.
 
+`.github/workflows/home_assistant.yml` runs `tests/home_assistant` against a Home Assistant container. Without `TESTBED_HA`, pytest skips these tests. To run them, start the [ha-testbed](https://github.com/OpenVoiceOS/ha-testbed) container and run `TESTBED_HA=http://127.0.0.1:8123 .venv/bin/pytest tests/home_assistant`.
+
 ## Rules that tests enforce
 
 - The package imports without the optional packages (`test_import_smoke.py`).
@@ -51,6 +53,6 @@ The ruff version is the one that the shared workflow in `OpenVoiceOS/gh-automati
 
 The workflows also check the licenses of the dependencies, known vulnerabilities, the repository files and the detection of the plugin by `ovos-plugin-manager`.
 
-A pull request targets `dev`. A merge to `dev` runs the workflow that publishes a prerelease.
+A pull request targets `dev`. A merge to `dev` runs the workflow that publishes a prerelease, except when the pull request changes only documentation pages and images.
 
 When you change a sensor, a configuration key, an extra or a bus field, change `docs/` and run `python3 docs/check_examples.py`.
