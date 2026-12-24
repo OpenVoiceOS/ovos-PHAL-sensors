@@ -127,7 +127,7 @@ class MQTTUpdater(SensorLogger):
 
         sensor_info = BinarySensorInfo(**cls._get_kwargs(sensor))
         settings = Settings(mqtt=cls._get_mqtt_settings(), entity=sensor_info)
-        s = BinarySensor(settings)
+        s = BinarySensor(settings, retain=cls._is_rare(sensor))
         # Publish an MQTT message HA picks up via discovery.
         if sensor.value:
             s.on()
@@ -141,8 +141,14 @@ class MQTTUpdater(SensorLogger):
 
         sensor_info = SensorInfo(**cls._get_kwargs(sensor))
         settings = Settings(mqtt=cls._get_mqtt_settings(), entity=sensor_info)
-        s = Sensor(settings)
+        s = Sensor(settings, retain=cls._is_rare(sensor))
         s.set_state(sensor.value)
+
+    @staticmethod
+    def _is_rare(sensor):
+        """Home Assistant subscribes only after the first reading of an entity is sent. The broker
+        keeps a reading that does not soon come again."""
+        return sensor._once or sensor._slow
 
     @classmethod
     def _get_kwargs(cls, sensor):
