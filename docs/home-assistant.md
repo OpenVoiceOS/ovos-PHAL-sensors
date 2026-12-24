@@ -114,8 +114,9 @@ The REST output logs a failed request only at the debug level, and does not chec
 ## Limits
 
 - With `client_name` set, readings can be lost ([issue 20](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/20)). Leave `client_name` out.
-- If the MQTT broker is not reachable, the reading fails on the MQTT output and on the messagebus output. After three failures in sequence, the plugin stops reading that sensor until the next start. A sensor with the read rate `once` gets only one attempt, so start the broker before the plugin.
+- If the MQTT broker is not reachable, the reading fails on the MQTT output and on the messagebus output ([issue 30](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/30)). After three failures in sequence, the plugin stops reading that sensor until the next start. A sensor with the read rate `once` gets only one attempt, so start the broker before the plugin.
 - The broker keeps the readings with the read rates `once` and `15 min`. When the device is offline, renamed or removed, Home Assistant can show the last of these readings as current.
+- With `wifi_sensors` on, all access points share one `SignalLevelSensor` entity on MQTT, because the MQTT topic comes from the class name ([issue 25](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/25)). Its value mixes the signal levels of the access points. Use the messagebus or REST output for this group.
 
 ---
 [← Prev](bus-messages.md) · [Home](index.md) · [Next →](standalone.md)

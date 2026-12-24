@@ -52,7 +52,7 @@ Group `memory`. The unit MB is 1024 × 1024 bytes. `disk_usage`, `disk_percent` 
 | `disk_read_bytes` | `DiskReadBytesSensor` | MB read from the disks | each cycle |
 | `disk_write_bytes` | `DiskWriteBytesSensor` | MB written to the disks | each cycle |
 
-Limit: with `cpu_sensors` on, the plugin does not publish the memory `usage_percent`, because the CPU sensor has the same id.
+Limit: with `cpu_sensors` on, the plugin does not publish the memory `usage_percent`, because the CPU sensor has the same id ([issue 25](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/25)).
 
 ## Network (`network_sensors`)
 
@@ -89,7 +89,7 @@ Group `fan`.
 | `cpu_fan_percent` | `CpuFanSensor` | reading of the fan with the label `cpu_fan`, `0` with none | each cycle |
 | `gpu_fan_percent` | `GpuFanSensor` | reading of the fan with the label `gpu_fan`, `0` with none | each cycle |
 
-Limit: the unit of these sensors is `%`, but the value is the fan speed that `psutil` reads, in RPM.
+Limit: the unit of these sensors is `%`, but the value is the fan speed that `psutil` reads, in RPM ([issue 26](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/26)).
 
 ## Operating system (`os_sensors`)
 
@@ -150,7 +150,7 @@ Group `pulseaudio`. Needs the `pulse` extra and a PulseAudio server.
 
 The two Bluetooth checks look for sinks with the driver `module-bluez5-device.c`.
 
-Limit: `PAPlaybackSensor` and `PAAudioPlayingSensor` have the same id, `is_playing`. After the first cycle, only `PAAudioPlayingSensor` publishes it.
+Limit: `PAPlaybackSensor` and `PAAudioPlayingSensor` have the same id, `is_playing`. After the first cycle, only `PAAudioPlayingSensor` publishes it ([issue 25](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/25)).
 
 ## Raspberry Pi throttling (`rpi_sensors`)
 
@@ -171,7 +171,7 @@ The values of `throttle_state`:
 
 ## Bluetooth (`bluetooth_sensors`)
 
-Group `bluetooth`. Needs the `bluetooth` extra. A thread scans for devices with a pause of 30 seconds between scans. With the `pulse` extra, it also reads the Bluetooth sinks of PulseAudio. In an id, `<mac>` is the device address with `_` as separator.
+Group `bluetooth`. Needs the `bluetooth` extra. A thread scans for devices with a pause of 30 seconds between scans. With the `pulse` extra, it also reads the Bluetooth sinks of PulseAudio. In that case it needs a PulseAudio server: without one, the thread stops and the plugin publishes no Bluetooth sensors ([issue 29](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/29)). In an id, `<mac>` is the device address with `_` as separator.
 
 | Id | Class | Value | Read |
 |---|---|---|---|
@@ -183,8 +183,8 @@ The ids of `BluetoothDevicePresence` and `BluetoothDeviceName` start with `bluet
 
 Limits:
 
-- `BluetoothSpeakerConnected` reports false, also for a connected speaker.
-- The id of a speaker that PulseAudio reports holds the name of the scan thread, for example `thread1_`, before the address.
+- `BluetoothSpeakerConnected` reports false, also for a connected speaker ([issue 27](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/27)).
+- The id of a speaker that PulseAudio reports holds the name of the scan thread, for example `thread1_`, before the address ([issue 28](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/28)).
 
 ## Wi-Fi scan (`wifi_sensors`)
 
@@ -199,8 +199,8 @@ The full id of `SignalLevelSensor` is `<name>_wifi_<name>_<mac>_signal_level`. T
 
 Limits:
 
-- All access points use the id `essid`, so the plugin publishes the network name of only one of them.
-- If the `iwlist` command does not exist, the plugin stops publishing all readings.
+- All access points use the id `essid`, so the plugin publishes the network name of only one of them ([issue 25](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/25)).
+- If the `iwlist` command does not exist, the plugin stops publishing all readings ([issue 29](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/29)).
 
 ---
 [← Prev](configuration.md) · [Home](index.md) · [Next →](bus-messages.md)
