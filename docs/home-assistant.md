@@ -91,7 +91,7 @@ Install the `ha` extra. Then set `disable_ha` to `false`, and give the URL and a
 }
 ```
 
-If `ha_host` or `ha_token` is not set, the plugin takes the value from the configuration of [ovos-PHAL-plugin-homeassistant](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-homeassistant).
+If `ha_host` or `ha_token` is not set, the plugin takes the value from the configuration block of [ovos-PHAL-plugin-homeassistant](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-homeassistant), which is an archived plugin. That plugin does not have to be installed.
 
 The plugin writes each reading to the state of one entity: `sensor.ovos_<sensor_id>`, or `binary_sensor.ovos_<sensor_id>` with the state `on` or `off`. [Bus messages](bus-messages.md) gives the form of `sensor_id`.
 
@@ -114,7 +114,7 @@ The REST output logs a failed request only at the debug level, and does not chec
 ## Limits
 
 - With `client_name` set, readings can be lost ([issue 20](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/issues/20)). Leave `client_name` out.
-- If the MQTT broker is not reachable, the reading fails on the MQTT output and on the messagebus output. After three failures in sequence, the plugin stops reading that sensor until the next start.
+- If the MQTT broker is not reachable, the reading fails on the MQTT output and on the messagebus output. After three failures in sequence, the plugin stops reading that sensor until the next start. A sensor with the read rate `once` gets only one attempt, so start the broker before the plugin.
 - The broker keeps the readings with the read rates `once` and `15 min`. When the device is offline, renamed or removed, Home Assistant can show the last of these readings as current.
 
 ---

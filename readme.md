@@ -104,7 +104,7 @@ wait_for_exit_signal()
 
 ## Related projects
 
-- [ovos-PHAL-plugin-homeassistant](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-homeassistant): this plugin can take the Home Assistant host and token from its configuration.
+- [ovos-PHAL-plugin-homeassistant](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-homeassistant) (archived): if its configuration block is in `mycroft.conf`, this plugin can take the Home Assistant host and token from it.
 - [ovos-PHAL](https://github.com/OpenVoiceOS/ovos-PHAL): the platform abstraction layer that runs this plugin.
 
 ## License

@@ -20,7 +20,7 @@ The plugin reads the sensors, waits `time_between_checks` seconds, and starts th
 
 The full sensor id is `<name>_<group>_<id>`, in lower case. With the default `name`, the CPU temperature is `ovosdevice_cpu_temperature`. Some Bluetooth and Wi-Fi ids have a different form.
 
-If a sensor fails three times in sequence, the plugin stops reading it until the next start.
+If a sensor fails three times in sequence, the plugin stops reading it until the next start. A sensor with the read rate `once` gets only one attempt.
 
 ## CPU (`cpu_sensors`)
 
