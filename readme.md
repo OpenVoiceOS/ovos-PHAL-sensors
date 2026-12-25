@@ -1,309 +1,112 @@
-# PHAL Sensors
+# ovos-PHAL-sensors
 
-Read hardware and OS sensors from an OVOS device — CPU, memory, disk, temperature,
-fans, battery, network, running apps and more — and publish them.
+<!-- agent-hint
+covers: what the plugin does, install, the main settings, one listener example and the links into docs/
+source: ovos_PHAL_sensors/, pyproject.toml
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-**The OVOS messagebus is the always-on output.** With a plain install the plugin
-emits every reading on the bus as `ovos.phal.sensor` / `ovos.phal.binary_sensor`,
-with no extra dependencies. Any OVOS component can subscribe to those messages to
-show device diagnostics.
+This [OpenVoiceOS](https://github.com/OpenVoiceOS) PHAL plugin reads the sensors of the device and publishes the readings on the OVOS messagebus. It can also send them to Home Assistant, over REST or MQTT, and write them to a log file.
 
-Home Assistant (REST and MQTT) and a file log are **optional** integrations,
-enabled in config and installed as extras. They are never required — importing or
-running the plugin never pulls their dependencies.
-
-Each sensor gets a unique identifier in the format `sensor.ovos_{name}_{sensor_id}`.
-
-![imagem](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/assets/33701864/c13e694c-1b3d-4cb1-bae6-5c851560b135)
+The sensor groups are CPU, memory and disk, network, battery, fan, operating system, running programs, screen brightness, PulseAudio, Bluetooth, Wi-Fi scan and Raspberry Pi throttling. [Sensors](docs/sensors.md) lists each sensor.
 
 ## Install
 
-```bash
-pip install ovos-PHAL-sensors
-```
-
-That is all the bus output needs. Optional integrations and hardware sensors pull
-extra packages — install only the ones you use:
+PyPI holds only prereleases of this package, so the command allows prereleases.
 
 ```bash
-pip install ovos-PHAL-sensors[ha]          # Home Assistant REST logger (requests)
-pip install ovos-PHAL-sensors[mqtt]        # Home Assistant MQTT discovery (ha-mqtt-discoverable)
-pip install ovos-PHAL-sensors[pulse]       # PulseAudio sensors (pulsectl)
-pip install ovos-PHAL-sensors[bluetooth]   # Bluetooth presence sensors (pybluez2)
-pip install ovos-PHAL-sensors[screen]      # screen brightness (screen-brightness-control)
-pip install ovos-PHAL-sensors[extras]      # everything above
+uv pip install --prerelease=allow ovos-PHAL-sensors
 ```
 
-A sensor whose extra is not installed is simply skipped; the bus output keeps working.
+Run the command in the Python environment of the OVOS PHAL service, then restart the service. The `ovos-sensors` command runs the plugin without the PHAL service ([Standalone](docs/standalone.md)).
 
-## Config
+Optional features need an extra:
+
+| Extra | Feature | Package |
+|---|---|---|
+| `mqtt` | Home Assistant over MQTT | `ha-mqtt-discoverable` |
+| `ha` | Home Assistant over REST | `requests` |
+| `pulse` | PulseAudio sensors | `pulsectl` |
+| `bluetooth` | Bluetooth sensors | `pybluez2` |
+| `screen` | screen brightness | `screen-brightness-control` |
+| `extras` | all the features above | all the packages above |
+
+```bash
+uv pip install --prerelease=allow "ovos-PHAL-sensors[mqtt]"
+```
+
+Install the extra before you set a Home Assistant output. If `mqtt_config` is set without the `mqtt` extra, the plugin publishes no readings.
+
+PyPI has no `pybluez2` wheel for the Python versions that this plugin supports, so the installer builds it from source.
+
+## Configuration
+
+The plugin starts with its defaults. To change them, edit `mycroft.conf`:
 
 ```json
 {
   "PHAL": {
     "ovos-PHAL-sensors": {
-      "name": "my_phal_device",
-      "time_between_checks": 15,
-      "screen_sensors": true,
-      "battery_sensors": true,
-      "cpu_sensors": true,
-      "memory_sensors": true,
-      "network_sensors": true,
-      "fan_sensors": true,
-      "os_sensors": true,
-      "apps_sensors": true,
-      "pulseaudio_sensors": true,
-      "bluetooth_sensors": true,
-      "disable_bus": false,
-      "disable_ha": false,
-      "disable_filelog": true,
-      "mqtt_config": {"host":  "192.168.1.8", "port": 1883},
-      "ha_host": "http://192.168.1.8:8123",
-      "ha_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiI2NGZmODYxY2M3ZDE0ZDZmODQ5..."
+      "name": "kitchen",
+      "time_between_checks": 30,
+      "network_sensors": false
     }
   }
 }
 ```
 
-- `name`: the device name the sensors belong to
-- `time_between_checks`: time to wait between sensor readings
-- `disable_bus`: set to `true` to stop sending readings to the messagebus
-- `disable_ha`: set to `true` to stop sending readings to Home Assistant
-- `disable_filelog`: set to `true` to stop logging readings to a file
-- `ha_host` (optional): the Home Assistant URL. Defaults to the host set in [ovos-PHAL-plugin-homeassistant](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-homeassistant), if configured there.
-- `ha_token` (optional): the Home Assistant long-lived access token. Defaults to the token set in [ovos-PHAL-plugin-homeassistant](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-homeassistant), if configured there.
-- `mqtt_config` (optional):
-```
-        host: str
-        port: Optional[int] = 1883
-        username: Optional[str] = None
-        password: Optional[str] = None
-        client_name: Optional[str] = None
-        use_tls: Optional[bool] = False
-        tls_key: Optional[str] = None
-        tls_certfile: Optional[str] = None
-        tls_ca_cert: Optional[str] = None
+| Key | Default | Effect |
+|---|---|---|
+| `name` | `"OVOSDevice"` | device name, part of the sensor ids |
+| `time_between_checks` | `5` | seconds that the plugin waits after each cycle of readings |
+| `network_sensors` | `true` | IP addresses, network traffic and Wi-Fi signal |
+| `disable_bus` | `false` | `true` stops the messagebus output |
+| `disable_ha` | `true` | `false` turns on the Home Assistant REST output |
+| `mqtt_config` | `{}` | MQTT broker settings, which turn on the MQTT output |
+| `disable_filelog` | `true` | `false` turns on the log file |
 
-        discovery_prefix: str = "homeassistant"
-        """The root of the topic tree where HA is listening for messages"""
-        state_prefix: str = "hmd"
-        """The root of the topic tree ha-mqtt-discovery publishes its state messages"""
-```
+[Configuration](docs/configuration.md) lists all the keys.
 
-The broker keeps the readings that are sent once or every 15 minutes. When the device is offline,
-renamed or removed, Home Assistant can show the last of these readings as current.
+With `network_sensors` on, the plugin gets the external IP address of the device from `https://api.ipify.org`.
 
-### MQTT over TLS
+## Example
 
-Set `use_tls` to `true` and use the TLS port of the broker:
+This program prints each reading that the plugin publishes:
 
-```json
-"mqtt_config": {
-  "host": "broker.example.com",
-  "port": 8883,
-  "username": "ovos",
-  "password": "...",
-  "use_tls": true,
-  "tls_ca_cert": "/etc/ssl/certs/my_ca.crt"
-}
+```python
+from ovos_bus_client import MessageBusClient
+from ovos_utils import wait_for_exit_signal
+
+
+def show(message):
+    print(message.data["sensor_id"], message.data["state"])
+
+
+bus = MessageBusClient()
+bus.on("ovos.phal.sensor", show)
+bus.on("ovos.phal.binary_sensor", show)
+bus.run_in_thread()
+wait_for_exit_signal()
 ```
 
-- `use_tls`: encrypts the connection. Without `use_tls` or `tls_key`, the password and the
-  readings go over the network in plain text.
-- `tls_ca_cert`: the certificate of the CA (certificate authority) that signed the broker
-  certificate. Leave it out if a public CA signed it.
-- `tls_key` and `tls_certfile`: the client key and certificate, for a broker that asks
-  for a client certificate. Set both, for example `"tls_key": "/etc/ssl/private/device.key"`
-  and `"tls_certfile": "/etc/ssl/certs/device.crt"`. `tls_key` also turns on TLS. The
-  plugin sends the `username` and `password` too, if you set them.
+## Documentation
 
-The certificate of the broker is always verified. `host` must be a name or an IP address
-that the certificate lists.
-
-If no sensors arrive, read the log of the plugin and the log of the broker:
-
-- `CERTIFICATE_VERIFY_FAILED`: `tls_ca_cert` is wrong, or the certificate does not list `host`.
-- `FileNotFoundError`: the path of a certificate or a key is wrong.
-- `UNEXPECTED_EOF_WHILE_READING`: `port` is not the TLS port of the broker.
-- `MQTT broker did not accept the connection: Not authorized`: the username or the password
-  is wrong.
-- `MQTT broker did not accept the connection: Unspecified error`: the broker rejected the
-  client certificate.
-
-The plugin writes the last two lines only if you set both `tls_key` and `username`. In
-other setups, only the broker log shows a wrong password or a missing client certificate.
-
-Restart the plugin after you change the config or a certificate.
-
-## Bus API (always on)
-
-Every reading is emitted on the OVOS messagebus. This is the default, dependency-free
-output and the one other OVOS components should consume. Numeric and string readings
-go out as `ovos.phal.sensor`; on/off readings as `ovos.phal.binary_sensor`:
-
-````python
-Message("ovos.phal.sensor",
-         {"state": sensor.value,           # the reading (number / string)
-          "sensor_id": f"{name}_{unique_id}",  # stable id, e.g. "mydevice_cpu_temperature"
-          "device_name": name,             # the configured device name
-          "name": unique_id,               # the sensor's own id, e.g. "temperature"
-          "attributes": sensor.attrs})     # unit_of_measurement, icon, device_class, ...
-
-Message("ovos.phal.binary_sensor",
-         {"state": sensor.value,           # bool
-          "sensor_id": f"{name}_{unique_id}",
-          "device_name": name,
-          "name": unique_id,
-          "attributes": sensor.attrs})
-````
-
-Readings are **pushed** on the configured `time_between_checks` cadence — there is no
-request/response topic. A consumer subscribes to both topics and keeps the latest
-value per `sensor_id`. Set `disable_bus: true` only if you want to turn this off.
-
-## Optional integrations
-
-Beyond the always-on bus output, readings can also be forwarded to:
-
-- **Home Assistant (REST)** — enable with `disable_ha: false` and set `ha_host`/`ha_token`. Needs the `[ha]` extra.
-- **Home Assistant (MQTT discovery)** — enable by setting `mqtt_config`. Needs the `[mqtt]` extra. Use this *or* the REST logger, not both.
-- **File log** — enable with `disable_filelog: false`; writes to `~/.local/state/sensors/readings.log`.
-
-All three are off by default and their dependencies load only when enabled.
-
-## Standalone (without OVOS)
-
-The `ovos-sensors` command runs the collector as a plain daemon. If an OVOS
-messagebus is reachable it connects and also emits `ovos.phal.sensor`; if not,
-it runs **without OVOS at all** and just pushes to the integrations you enabled
-(Home Assistant / MQTT). So you can point it at an MQTT broker on any Linux box:
-
-```bash
-pip install ovos-PHAL-sensors[mqtt]
-ovos-sensors        # no OVOS needed — publishes sensors to MQTT/HA
-```
-
-Set `standalone: true` (or `disable_bus: true`) in the config to skip the bus
-entirely and start immediately in HA/MQTT-only mode.
-
-To run the tests against Home Assistant, start the [ha-testbed](https://github.com/OpenVoiceOS/ha-testbed) container and run `TESTBED_HA=http://127.0.0.1:8123 pytest tests/home_assistant`.
-
-## Sensors
-
-PulseAudio
-```
-PAHostnameSensor
-PAVersionSensor
-PAChannelCountSensor
-PAPlaybackSensor
-PABluezActiveSensor
-PABluezConnectedSensor
-PANowPlayingSensor
-PADefaultSourceSensor
-PADefaultSinkSensor
-PAAudioPlayingSensor
-```
-
-OS Info
-```
-OSNameSensor
-OSSystemSensor
-BootTimeSensor
-ReleaseSensor
-MachineSensor
-ArchitectureSensor
-UptimeSensor
-ProcessCountSensor
-```
-
-Running Applications
-```
-SystemdSensor
-DBUSDaemonSensor
-KDEConnectSensor
-PipewireSensor
-PlasmaShellSensor
-PulseAudioSensor
-FirefoxSensor
-SpotifySensor
-MiniDLNASensor
-UPMPDCliSensor
-```
-
-Memory Usage
-```
-MemoryTotalSensor
-MemoryUsageSensor
-SwapUsageSensor
-SwapTotalSensor
-DiskUsageSensor
-DiskPercentSensor
-DiskTotalSensor
-DiskReadBytesSensor
-DiskWriteBytesSensor
-```
-
-CPU Usage
-```
-CPUTemperatureSensor
-CPUUsageSensor
-CPUCountSensor
-CPUFrequencySensor
-LoadAverage1Sensor
-LoadAverage5Sensor
-LoadAverage15Sensor
-```
-
-Raspberry Pi throttling (only when `vcgencmd` is present)
-```
-ThrottleStateSensor
-UnderVoltageSensor
-ThrottledSensor
-```
-
-Network Sensors
-```
-LocalIPSensor
-ExternalIPSensor
-NetworkBytesSentSensor
-NetworkBytesRecvSensor
-WifiSignalSensor
-```
-
-Screen Sensors
-```
-ScreenBrightnessSensor
-```
-
-Battery Sensors
-```
-BatterySensor
-BatteryChargeSensor
-BatteryCurrentSensor
-BatteryStoredEnergySensor
-BatteryPowerSensor
-BatteryStatusSensor
-BatteryVoltageSensor
-```
-
-Fan Sensors
-```
-CpuFanSensor
-GpuFanSensor
-```
-
-BluetoothSensors
-```
-BluetoothDevicePresence
-BluetoothDeviceName
-BluetoothSpeakerConnected
-```
+| Page | What you get there |
+|---|---|
+| [Configuration](docs/configuration.md) | each key, its default and its effect |
+| [Sensors](docs/sensors.md) | each sensor, its id, how often the plugin reads it, and the limits |
+| [Bus messages](docs/bus-messages.md) | the two message types and their fields |
+| [Home Assistant](docs/home-assistant.md) | the REST output, the MQTT output, TLS and faults |
+| [Standalone](docs/standalone.md) | the `ovos-sensors` command |
+| [OVOS technical manual: PHAL](https://openvoiceos.github.io/beta-technical-manual/phal/) | the PHAL service that loads this plugin |
 
 ## Related projects
 
-- [ovos-PHAL-plugin-homeassistant](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-homeassistant): the Home Assistant integration this plugin can report readings to
-- [OVOS-PHAL](https://github.com/OpenVoiceOS/ovos-PHAL): the platform abstraction layer this plugin runs under
+- [ovos-PHAL-plugin-homeassistant](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-homeassistant) (archived): if its configuration block is in `mycroft.conf`, this plugin can take the Home Assistant host and token from it.
+- [ovos-PHAL](https://github.com/OpenVoiceOS/ovos-PHAL): the platform abstraction layer that runs this plugin.
 
 ## License
 
-Apache-2.0
+[Apache-2.0](LICENSE)
