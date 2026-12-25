@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.3a2](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/tree/0.1.3a2) (2026-12-25)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/compare/0.1.3a1...0.1.3a2)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#31](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/pull/31) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.1.3a1](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/tree/0.1.3a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-PHAL-sensors/compare/0.1.2a1...0.1.3a1)
